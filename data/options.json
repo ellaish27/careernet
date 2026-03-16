@@ -1,0 +1,61 @@
+{
+    "classes": ["S.5", "S.6"],
+    "streams": ["Physicals", "Biologicals", "Arts"],
+    "campuses": [
+        "Makerere University", 
+        "Kyambogo University", 
+        "MUBS", 
+        "Mbarara University",
+        "Gulu University", 
+        "Busitema University", 
+        "Uganda Martyrs University (UMU)", 
+        "Uganda Christian University (UCU)", 
+        "Kampala International University (KIU)", 
+        "ISBAT University"
+    ],
+    "a_subjects": [
+        "Mathematics", "Physics", "Chemistry", "Biology", "Economics", "Geography", 
+        "History", "Divinity", "Literature", "Art", "Computer Science", "Agriculture", 
+        "Technical Drawing (TD)", "French", "German", "General Paper"
+    ],
+    "a_subsidiaries": ["Subsidiary ICT", "Subsidiary Mathematics"],
+    "o_subjects": [
+        "Mathematics", "English", "Physics", "Chemistry", "Biology", "History", 
+        "Geography", "CRE", "Literature", "Commerce", "Kiswahili", "Art", "Agriculture", "Computer", 
+        "Technical Drawing (TD)", "French", "German", "Latin", "Music", "Entrepreneurship"
+    ],
+    "o_grades": ["A", "B", "C", "D", "E"],
+    "a_grades": ["A", "B", "C", "D", "E", "O", "F"],
+    "courses": [
+        "Bachelor of Science in Computer Science",
+        "Bachelor of Information Technology",
+        "Bachelor of Science in Software Engineering",
+        "Bachelor of Computer Engineering",
+        "Bachelor of Science in Data Science",
+        "Bachelor of Science in Cybersecurity",
+        "Bachelor of Science in Networks",
+        "Bachelor of Business Computing",
+        "Bachelor of Science in Information Systems",
+        "Bachelor of Science in Actuarial Science",
+        "Bachelor of Science in Petroleum Engineering",
+        "Bachelor of Science in Civil Engineering",
+        "Bachelor of Science in Electrical Engineering",
+        "Bachelor of Science in Mechanical Engineering",
+        "Bachelor of Science in Surveying",
+        "Bachelor of Architecture",
+        "Bachelor of Medicine and Surgery",
+        "Bachelor of Pharmacy",
+        "Bachelor of Dental Surgery",
+        "Bachelor of Nursing Science",
+        "Bachelor of Commerce",
+        "Bachelor of Business Administration",
+        "Bachelor of Development Studies",
+        "Bachelor of Social Work and Social Administration",
+        "Bachelor of Laws (LLB)",
+        "Bachelor of Arts in Education",
+        "Bachelor of Science in Education",
+        "Bachelor of Arts in Mass Communication",
+        "Bachelor of Journalism",
+        "Bachelor of Industrial and Fine Art"
+    ]
+}

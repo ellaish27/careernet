@@ -1,0 +1,5 @@
+for the register.html, the cards must have a width of around 60vw and then, the themes are; Light, Dark, Metallic, Glass, Frozen, Wooden, Neon and Custom and of which, in custom, the user can even select the font they want. and the theme pallet must have all these themes on dropdown.
+
+then during registration, the fields should be blank till infor is fed into them from the dropdown by the user
+
+then for the su user, he can edit like anything, e.g pages and all interfaces. then he will use web fonts and more maybe. you know how the edit view of wordpress sites looks like, where the user can edit elements in a live websie, 

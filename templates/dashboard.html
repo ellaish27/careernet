@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block app_content %}
+
+<!-- Stats Row -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="text-muted text-uppercase mb-1">Total Students</h6>
+                    <h2 class="mb-0 fw-bold">{{ students|length }}</h2>
+                </div>
+                <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="text-muted text-uppercase mb-1">Male Students</h6>
+                    <h2 class="mb-0 fw-bold">{{ students|selectattr('gender', 'equalto', 'M')|list|length }}</h2>
+                </div>
+                <div class="stat-icon bg-info bg-opacity-10 text-info">
+                    <i class="bi bi-gender-male"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="text-muted text-uppercase mb-1">Female Students</h6>
+                    <h2 class="mb-0 fw-bold">{{ students|selectattr('gender', 'equalto', 'F')|list|length }}</h2>
+                </div>
+                <div class="stat-icon bg-danger bg-opacity-10 text-danger">
+                    <i class="bi bi-gender-female"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Course Eligibility Section -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0"><i class="bi bi-search me-2 text-gold"></i>Course Eligibility & Export</h5>
+    </div>
+    <div class="card-body">
+        <div class="mb-3">
+            <input type="text" id="courseSearchInput" class="form-control" placeholder="Type to filter courses (e.g., Engineering, Law, Medicine)...">
+        </div>
+        
+        <div class="table-responsive" style="max-height: 450px; overflow-y: auto;">
+            <table class="table table-hover align-middle mb-0" id="courseTable">
+                <thead class="table-dark sticky-top">
+                    <tr>
+                        <th>Course Name</th>
+                        <th style="width: 100px;">Code</th>
+                        <th style="width: 150px;">Export Data</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for course in courses %}
+                    <tr class="course-row">
+                        <td>
+                            <span class="fw-bold">{{ course.name }}</span>
+                            <br>
+                            <small class="text-muted">
+                                Essential: {{ course.essential|join(', ') }}
+                            </small>
+                        </td>
+                        <td><span class="badge bg-secondary rounded-pill">{{ course.code }}</span></td>
+                        <td>
+                            <div class="btn-group w-100" role="group">
+                                <a href="{{ url_for('export_course_students', course_code=course.code) }}" 
+                                   class="btn btn-sm btn-outline-success" title="Export CSV">
+                                   <i class="bi bi-file-earmark-spreadsheet"></i>
+                                </a>
+                                <a href="{{ url_for('export_course_pdf', course_code=course.code) }}" 
+                                   class="btn btn-sm btn-outline-danger" title="Export PDF">
+                                    <i class="bi bi-file-earmark-pdf"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="text-center py-5 text-muted">
+                            <i class="bi bi-exclamation-triangle fs-1 d-block mb-2"></i>
+                            No courses loaded in logic.py.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Student Registry -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Student Registry</h5>
+        <div>
+            <!-- Updated Logic: Admin creates Admins, Students register themselves -->
+            {% if current_user.role == 'Administrator' %}
+            <a href="{{ url_for('create_admin') }}" class="btn btn-gold btn-sm">
+                <i class="bi bi-person-plus-fill me-1"></i> Add Admin
+            </a>
+            {% endif %}
+            
+            {% if current_user.role == 'SuperUser' %}
+            <a href="{{ url_for('su_dashboard') }}" class="btn btn-info btn-sm">
+                <i class="bi bi-tools me-1"></i> CMS Panel
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Combination</th>
+                        <th>Gender</th>
+                        <th style="width: 200px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in students %}
+                    <tr>
+                        <td><strong>{{ s.name }}</strong></td>
+                        <td><span class="badge bg-primary bg-opacity-10 text-primary rounded-pill">{{ s.combination }}</span></td>
+                        <td>{{ s.gender }}</td>
+                        <td>
+                            <a href="{{ url_for('edit_student', student_id=s.id) }}" class="btn btn-sm btn-outline-warning me-1" title="Edit Results">
+                                <i class="bi bi-pencil-square"></i>
+                            </a>
+                            <a href="{{ url_for('analyze', student_id=s.id) }}" class="btn btn-sm btn-outline-primary me-1" title="Analyze">
+                                <i class="bi bi-calculator"></i>
+                            </a>
+                            <a href="{{ url_for('export_report', student_id=s.id) }}" class="btn btn-sm btn-outline-success" title="Export Excel">
+                                <i class="bi bi-file-earmark-excel"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                            No students registered yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Custom Stat Card Style */
+    .stat-card {
+        background: var(--card-bg);
+        padding: 20px;
+        border-radius: 12px;
+        border-left: 5px solid var(--accent-color);
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        height: 100%;
+    }
+    .stat-icon {
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        font-size: 1.5rem;
+    }
+    
+    /* Sticky Header for Course Table */
+    .sticky-top th {
+        background-color: var(--table-header-bg); /* Corrected variable */
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        border: none;
+    }
+    
+    /* Scrollbar styling */
+    .table-responsive::-webkit-scrollbar {
+        width: 6px;
+    }
+    .table-responsive::-webkit-scrollbar-thumb {
+        background-color: var(--accent-color);
+        border-radius: 3px;
+    }
+</style>
+
+<script>
+    // Live Search for Course Table
+    document.getElementById('courseSearchInput').addEventListener('keyup', function() {
+        let filter = this.value.toLowerCase();
+        let rows = document.querySelectorAll('.course-row');
+        
+        rows.forEach(row => {
+            let text = row.textContent.toLowerCase();
+            row.style.display = text.includes(filter) ? '' : 'none';
+        });
+    });
+</script>
+
+{% endblock %}

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ site_content.get('site_title', 'HCLV CareerNet') }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="icon" href="{{url_for ('static', filename='logo.png')}}">
+
+    <style>
+        :root {
+            --sidebar-bg: {{ site_theme.get('primary-color', '#002147') }};
+            --accent-color: {{ site_theme.get('accent-color', '#D4AF37') }};
+            --table-header-bg: {{ site_theme.get('primary-color', '#002147') }};
+            --icon-color: {{ site_theme.get('accent-color', '#D4AF37') }};
+            --body-bg: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #dee2e6;
+        }
+
+        body {
+            background-color: var(--body-bg);
+            font-family: '{{ site_theme.get("font-family", "Segoe UI") }}', Roboto, sans-serif;
+            color: var(--text-color);
+        }
+
+        #particle-canvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
+        }
+
+        .sidebar {
+            position: fixed; top: 0; left: 0; width: 260px; height: 100vh;
+            background: linear-gradient(180deg, var(--sidebar-bg) 0%, var(--sidebar-bg) 100%);
+            padding-top: 0; z-index: 1040; transition: all 0.3s ease;
+        }
+        .sidebar-brand { padding: 25px 20px; background: rgba(0,0,0,0.15); text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-brand h3 { color: var(--accent-color); font-weight: 800; margin: 0; font-size: 1.4rem; }
+        .sidebar-menu { padding: 30px 15px; }
+        .sidebar-menu a { display: flex; align-items: center; padding: 12px 20px; color: rgba(255,255,255,0.7); text-decoration: none; margin-bottom: 8px; border-radius: 8px; transition: 0.2s; }
+        .sidebar-menu a i { margin-right: 12px; color: var(--icon-color); }
+        .sidebar-menu a:hover, .sidebar-menu a.active { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
+
+        .main-area { margin-left: 260px; min-height: 100vh; position: relative; z-index: 1; transition: margin-left 0.3s; }
+        .topbar { background: var(--card-bg); padding: 20px 40px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .content-wrapper { padding: 30px 40px; }
+
+        .card { background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); margin-bottom: 30px; }
+        .text-gold { color: var(--accent-color) !important; }
+        .btn-gold { background-color: var(--accent-color); border: none; color: #000; font-weight: 600; }
+        .btn-gold:hover { background-color: #B8962E; color: #000; }
+        .btn-blue { background-color: var(--sidebar-bg); border: none; color: #fff; }
+        .btn-blue:hover { background-color: var(--sidebar-bg); opacity: 0.9; color: #fff; }
+        .table th { background-color: var(--table-header-bg); color: white; font-weight: 500; border: none; }
+
+        /* Login Layout */
+        .login-body { background: var(--sidebar-bg); height: 100vh; overflow: hidden; }
+
+        /* Live Edit Styles */
+        .edit-highlight { outline: 2px dashed var(--accent-color) !important; background-color: rgba(212, 175, 55, 0.1); cursor: text; }
+        
+        /* SU Top Bar */
+        #su-edit-bar {
+            position: fixed; top: 0; left: 0; width: 100%; height: 40px; 
+            background: #111; color: #fff; z-index: 9999; 
+            display: flex; align-items: center; justify-content: space-between; 
+            padding: 0 20px; font-size: 0.9rem;
+        }
+        body.edit-mode-active { padding-top: 40px; }
+        
+        @media (max-width: 991.98px) {
+            .sidebar { left: -260px; }
+            .sidebar.active { left: 0; }
+            .main-area { margin-left: 0; }
+            .content-wrapper { padding: 20px; }
+            .mobile-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1030; }
+            .mobile-overlay.active { display: block; }
+        }
+    </style>
+</head>
+<body>
+
+    {% if current_user.is_authenticated and current_user.role == 'SuperUser' %}
+    <!-- SU Edit Mode Bar -->
+    <div id="su-edit-bar">
+        <div>
+            <i class="bi bi-tools me-2"></i> SUPER USER MODE
+        </div>
+        <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="editModeSwitch" onchange="toggleEditMode()">
+            <label class="form-check-label" for="editModeSwitch">Live Edit Mode</label>
+        </div>
+    </div><br><br>
+    {% endif %}
+
+    {% if request.endpoint in ['login', 'index', 'register'] %}
+    
+    <!-- LOGIN / REGISTER LAYOUT -->
+    <canvas id="particle-canvas"></canvas>
+    <div class="login-body">
+        <div class="container">
+            <div class="row justify-content-center align-items-center" style="height: 100vh;">
+                <div class="col-12 col-md-8 col-lg-5">
+                    {% with messages = get_flashed_messages() %}
+                        {% if messages %}
+                            <div class="mb-3">
+                                {% for message in messages %}
+                                    <div class="alert alert-danger py-2 small">{{ message }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    {% endwith %}
+                    {% block content %}{% endblock %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+
+    <!-- APP LAYOUT -->
+    <div class="mobile-overlay" onclick="toggleSidebar()"></div>
+
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <img src="{{url_for ('static', filename='logo.png')}}" alt="" width="80px">
+            <h3 class="mt-2 editable" data-key="site_title">{{ site_content.get('site_title', 'HCLV CareerNet') }}</h3>
+        </div>
+        <div class="sidebar-menu">
+            {% if current_user.role == 'Student' %}
+                <a href="{{ url_for('student_portal') }}" class="{% if request.endpoint == 'student_portal' %}active{% endif %}">
+                    <i class="bi bi-grid-1x2-fill"></i> My Dashboard
+                </a>
+                <a href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
+            {% elif current_user.role == 'SuperUser' %}
+                <a href="{{ url_for('su_dashboard') }}" class="{% if request.endpoint == 'su_dashboard' %}active{% endif %}">
+                    <i class="bi bi-tools"></i> CMS Dashboard
+                </a>
+                <a href="{{ url_for('dashboard') }}"><i class="bi bi-people-fill"></i> View Students</a>
+                <a href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
+            {% else %}
+                <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <i class="bi bi-grid-1x2-fill"></i> Dashboard
+                </a>
+                <a href="{{ url_for('create_admin') }}"><i class="bi bi-person-plus-fill"></i> Add Admin</a>
+                <a href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <div class="main-area">
+        <div class="topbar">
+            <div class="d-flex align-items-center">
+                <button class="btn btn-link d-lg-none me-3 p-0" onclick="toggleSidebar()" style="color: var(--text-color);">
+                    <i class="bi bi-list fs-3"></i>
+                </button>
+                <div class="page-header">
+                    <h4>{% block page_title %}Dashboard{% endblock %}</h4>
+                </div>
+            </div>
+            <div class="d-flex align-items-center">
+                <span class="user-badge d-none d-md-inline-block">
+                    <i class="bi bi-person-fill"></i> {{ current_user.username }} ({{ current_user.role }})
+                </span>
+            </div>
+        </div>
+
+        <div class="content-wrapper">
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-success py-2">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            {% block app_content %}{% endblock %}
+        </div>
+    </div>
+    {% endif %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Particle Background
+        const canvas = document.getElementById('particle-canvas');
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+            window.addEventListener('resize', resizeCanvas); resizeCanvas();
+            class Particle {
+                constructor() { this.x = Math.random() * canvas.width; this.y = Math.random() * canvas.height; this.vx = (Math.random() - 0.5) * 1; this.vy = (Math.random() - 0.5) * 1; this.radius = Math.random() * 2 + 1; }
+                draw() { ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255, 255, 255, 0.5)'; ctx.fill(); }
+                update() { if (this.x < 0 || this.x > canvas.width) this.vx *= -1; if (this.y < 0 || this.y > canvas.height) this.vy *= -1; this.x += this.vx; this.y += this.vy; }
+            }
+            function initParticles() { particles = []; for (let i = 0; i < (canvas.width * canvas.height) / 9000; i++) particles.push(new Particle()); }
+            function animateParticles() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => { p.update(); p.draw(); });
+                for (let a = 0; a < particles.length; a++) for (let b = a; b < particles.length; b++) if (((particles[a].x - particles[b].x) ** 2) + ((particles[a].y - particles[b].y) ** 2) < 15000) ctx.stroke(new Path2D(`M${particles[a].x},${particles[a].y} L${particles[b].x},${particles[b].y}`));
+                requestAnimationFrame(animateParticles);
+            }
+            initParticles(); animateParticles();
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.querySelector('.mobile-overlay');
+            if(sidebar) sidebar.classList.toggle('active');
+            if(overlay) overlay.classList.toggle('active');
+        }
+
+        // --- LIVE EDIT FUNCTIONALITY FOR SUPER USER ---
+        let editMode = false;
+
+        function toggleEditMode() {
+            editMode = !editMode;
+            document.body.classList.toggle('edit-mode-active', editMode);
+            
+            // Select all elements with class 'editable' or specific content keys
+            const editables = document.querySelectorAll('.editable, [data-key]');
+            
+            editables.forEach(el => {
+                if (editMode) {
+                    el.setAttribute('contenteditable', 'true');
+                    el.classList.add('edit-highlight');
+                    el.addEventListener('blur', saveContent);
+                } else {
+                    el.removeAttribute('contenteditable');
+                    el.classList.remove('edit-highlight');
+                    el.removeEventListener('blur', saveContent);
+                }
+            });
+        }
+
+        function saveContent(e) {
+            const el = e.target;
+            const key = el.dataset.key;
+            const value = el.innerText;
+
+            if(!key) return;
+
+            fetch('/su/save_content', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ [key]: value })
+            }).then(res => res.json()).then(data => {
+                if(data.status === 'success') {
+                    console.log(`Saved ${key}`);
+                    // Visual feedback
+                    el.style.transition = 'background 0.5s';
+                    el.style.background = '#d4edda';
+                    setTimeout(() => el.style.background = '', 1000);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

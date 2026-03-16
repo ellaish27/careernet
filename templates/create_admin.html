@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block app_content %}
+<div class="card col-md-6 mx-auto">
+    <div class="card-header">
+        <h4>Create Administrator Account</h4>
+    </div>
+    <div class="card-body">
+        <form method="POST">
+            <div class="mb-3">
+                <label>Username</label>
+                <input type="text" name="username" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label>Password</label>
+                <input type="password" name="password" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Create Admin</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

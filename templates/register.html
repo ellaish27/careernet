@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Registration</title>
+    <link rel="icon" href="{{url_for ('static', filename='logo.png')}}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #002147;
+            --accent-color: #D4AF37;
+            --neon-color: #0ff;
+            --neon-pink: #f0f;
+        }
+
+        body {
+            background-color: var(--primary-color);
+            color: #fff;
+            overflow-x: hidden;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- VORTEX --- */
+        #vortex-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 9999;
+            display: flex; justify-content: center; align-items: center; flex-direction: column;
+            opacity: 0; pointer-events: none; transition: opacity 0.5s ease;
+        }
+        #vortex-overlay.active { opacity: 1; pointer-events: all; }
+        .swirl {
+            width: 200px; height: 200px; border: 5px solid transparent;
+            border-top-color: var(--neon-color); border-radius: 50%;
+            animation: spin 1s linear infinite, colorShift 2s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes colorShift {
+            0% { border-top-color: var(--neon-color); border-right-color: var(--neon-pink); }
+            50% { border-top-color: var(--neon-pink); border-right-color: var(--neon-color); }
+            100% { border-top-color: var(--neon-color); border-right-color: var(--neon-pink); }
+        }
+
+        /* --- WIZARD --- */
+        .wizard-container {
+            display: none; position: relative; z-index: 1;
+            min-height: 100vh; width: 100%;
+            justify-content: center; align-items: center;
+            padding: 40px 20px;
+        }
+        .wizard-container.active { display: flex; }
+        
+        .wizard-card {
+            background: rgba(255, 255, 255, 0.95);
+            width: 60vw; 
+            min-width: 320px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            padding: 40px;
+            display: none;
+            animation: fadeInUp 0.6s ease-out;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .wizard-card.active { display: block; }
+
+        /* Theme Specific Card Styles */
+        body.theme-dark-active .wizard-card { background: rgba(30, 30, 30, 0.95); border-color: #444; color: #fff; }
+        body.theme-metallic-active .wizard-card { background: linear-gradient(135deg, #e0e0e0, #f5f5f5); border-color: #aaa; }
+        body.theme-glass-active .wizard-card { background: rgba(255,255,255,0.6); border: 1px solid rgba(255,255,255,0.8); }
+        body.theme-frozen-active .wizard-card { background: linear-gradient(135deg, #e0f7fa, #e1f5fe); border-color: #b2ebf2; }
+        body.theme-wooden-active .wizard-card { background: linear-gradient(135deg, #d7ccc8, #bcaaa4); border-color: #8d6e63; }
+        body.theme-neon-active .wizard-card {
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid var(--neon-color);
+            animation: neonPulse 3s infinite alternate, fadeInUp 0.6s ease-out;
+            color: #fff;
+        }
+        
+        body.theme-neon-active .wizard-title { color: var(--neon-color) !important; }
+        body.theme-neon-active .form-control, 
+        body.theme-neon-active .form-select {
+            background: #111 !important; color: #fff !important;
+            border-color: var(--neon-color) !important;
+        }
+        body.theme-neon-active .form-label { color: #ccc !important; }
+
+        .btn-next {
+            background-color: var(--primary-color); color: #fff;
+            padding: 12px 35px; border-radius: 30px; transition: 0.3s;
+            font-weight: 600; box-shadow: 0 4px 10px rgba(0,33,71,0.3);
+        }
+        .btn-next:hover { transform: translateY(-2px); background-color: var(--accent-color); color: #000; }
+        
+        #custom-theme-panel { display: none; margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 10px; border: 1px dashed #ccc; }
+
+    </style>
+</head>
+<body>
+
+    <!-- 1. Start Screen -->
+    <div id="start-screen" style="height: 100vh; display: flex; justify-content: center; align-items: center; flex-direction: column; position: relative; z-index: 10;">
+        <img src="{{ url_for('static', filename='logo.png') }}" width="100">
+        <h2 class="text-white mt-3">Begin Your Journey</h2>
+        <button id="start-btn" class="btn btn-warning btn-lg mt-4">Register Now <i class="bi bi-arrow-right"></i></button>
+        <a href="{{ url_for('login') }}" class="btn btn-link text-white mt-2">Back to Login</a>
+    </div>
+
+    <!-- 2. Vortex -->
+    <div id="vortex-overlay">
+        <div class="swirl"></div>
+        <div class="welcome-text text-white mt-3">Initializing...</div>
+    </div>
+
+    <!-- 3. Wizard -->
+    <div class="wizard-container" id="wizard-area">
+        <div class="progress-bar-container" style="position:fixed; top:0; width:100%; height:5px; background:rgba(255,255,255,0.1); z-index:100;">
+            <div id="progress-bar" style="height:100%; background:var(--accent-color); width:0%; transition:0.3s;"></div>
+        </div>
+
+        <form id="registration-form">
+            <!-- Card 1: Names -->
+            <div class="wizard-card active" data-step="1">
+                <h2 class="wizard-title" style="color:var(--primary-color); border-bottom:2px solid var(--accent-color); padding-bottom:10px;">1. Your Details</h2>
+                <div class="mb-3">
+                    <label class="form-label text-muted">Surname</label>
+                    <input type="text" name="last_name" class="form-control" placeholder="Mukasa" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted">First Name</label>
+                    <input type="text" name="first_name" class="form-control" placeholder="John" required>
+                </div>
+                <div class="text-end mt-4">
+                    <button type="button" class="btn btn-next" onclick="nextStep()">Next <i class="bi bi-chevron-right"></i></button>
+                </div>
+            </div>
+
+            <!-- Card 2: Class & Stream -->
+            <div class="wizard-card" data-step="2">
+                <h2 class="wizard-title" style="color:var(--primary-color);">2. Academic Level</h2>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted">Class</label>
+                        <select name="class" id="sel-class" class="form-select" required>
+                            <option value="" selected disabled>Select Class</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted">Stream</label>
+                        <select name="stream" id="sel-stream" class="form-select" required>
+                            <option value="" selected disabled>Select Stream</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-4 d-flex justify-content-between">
+                    <button type="button" class="btn btn-secondary" onclick="prevStep()"><i class="bi bi-chevron-left"></i> Back</button>
+                    <button type="button" class="btn btn-next" onclick="nextStep()">Next</button>
+                </div>
+            </div>
+
+            <!-- Card 3: Gender -->
+            <div class="wizard-card" data-step="3">
+                <h2 class="wizard-title" style="color:var(--primary-color);">3. Bio Data</h2>
+                <div class="mb-3">
+                    <label class="form-label text-muted">Gender</label>
+                    <select name="gender" class="form-select">
+                        <option value="" selected disabled>Select Gender</option>
+                        <option value="M">Male</option>
+                        <option value="F">Female</option>
+                    </select>
+                </div>
+                <div class="mt-4 d-flex justify-content-between">
+                    <button type="button" class="btn btn-secondary" onclick="prevStep()"><i class="bi bi-chevron-left"></i> Back</button>
+                    <button type="button" class="btn btn-next" onclick="nextStep()">Next</button>
+                </div>
+            </div>
+
+            <!-- Card 4: Courses -->
+            <div class="wizard-card" data-step="4">
+                <h2 class="wizard-title" style="color:var(--primary-color);">4. Course Wishes (10)</h2>
+                <div id="course-choices-container"></div>
+                <div class="mt-4 d-flex justify-content-between">
+                    <button type="button" class="btn btn-secondary" onclick="prevStep()"><i class="bi bi-chevron-left"></i> Back</button>
+                    <button type="button" class="btn btn-next" onclick="nextStep()">Next</button>
+                </div>
+            </div>
+
+            <!-- Card 5: Campuses -->
+            <div class="wizard-card" data-step="5">
+                <h2 class="wizard-title" style="color:var(--primary-color);">5. Preferred Campuses</h2>
+                <div id="campus-choices-container"></div>
+                <div class="mt-4 d-flex justify-content-between">
+                    <button type="button" class="btn btn-secondary" onclick="prevStep()"><i class="bi bi-chevron-left"></i> Back</button>
+                    <button type="button" class="btn btn-next" onclick="nextStep()">Next</button>
+                </div>
+            </div>
+
+            <!-- Card 6: A-Level Subjects -->
+            <div class="wizard-card" data-step="6">
+                <h2 class="wizard-title" style="color:var(--primary-color);">6. A'Level Subjects</h2>
+                <p class="text-muted small">General Paper is compulsory. Select 3 Principal subjects and 1 Subsidiary.</p>
+                
+                <!-- General Paper (Updated with Grade Dropdown: O, F) -->
+                <label class="form-label text-muted fw-bold">Compulsory Subject</label>
+                <div class="row g-2 mb-3">
+                    <div class="col-8">
+                        <input type="text" class="form-control" value="General Paper" readonly style="background:#eee;">
+                    </div>
+                    <div class="col-4">
+                        <select name="gp_grade" id="gp-grade-select" class="form-select" required>
+                            <option value="" selected disabled>Grade</option>
+                            <!-- Options hardcoded to O and F as requested -->
+                            <option value="O">O</option>
+                            <option value="F">F</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label class="form-label text-muted">Principal Subjects</label>
+                <div id="principal-container"></div>
+
+                <label class="form-label text-muted mt-3">Subsidiary Subject</label>
+                <div id="subsidiary-container"></div>
+
+                <div class="mt-4 d-flex justify-content-between">
+                    <button type="button" class="btn btn-secondary" onclick="prevStep()"><i class="bi bi-chevron-left"></i> Back</button>
+                    <button type="button" class="btn btn-next" onclick="nextStep()">Next</button>
+                </div>
+            </div>
+
+            <!-- Card 7: O-Level Subjects -->
+            <div class="wizard-card" data-step="7">
+                <h2 class="wizard-title" style="color:var(--primary-color);">7. O'Level Grades</h2>
+                <p class="text-muted small">Add subjects one by one. Duplicate subjects are hidden automatically.</p>
+                <div id="o-level-container"></div>
+                <button type="button" class="btn btn-sm btn-outline-secondary mt-2" onclick="addORow()">
+                    <i class="bi bi-plus"></i> Add Subject
+                </button>
+                <div class="mt-4 d-flex justify-content-between">
+                    <button type="button" class="btn btn-secondary" onclick="prevStep()"><i class="bi bi-chevron-left"></i> Back</button>
+                    <button type="button" class="btn btn-next" onclick="nextStep()">Next</button>
+                </div>
+            </div>
+
+            <!-- Card 8: Contacts -->
+            <div class="wizard-card" data-step="8">
+                <h2 class="wizard-title" style="color:var(--primary-color);">8. Contact Info</h2>
+                <div class="mb-3">
+                    <label class="form-label text-muted">Email</label>
+                    <input type="email" name="email" class="form-control" placeholder="student@gmail.com">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted">Phone</label>
+                    <input type="text" name="phone" class="form-control" placeholder="+256 7XX XXX XXX">
+                </div>
+                <div class="mt-4 d-flex justify-content-between">
+                    <button type="button" class="btn btn-secondary" onclick="prevStep()"><i class="bi bi-chevron-left"></i> Back</button>
+                    <button type="button" class="btn btn-next" onclick="nextStep()">Next</button>
+                </div>
+            </div>
+
+            <!-- Card 9: Theme -->
+            <div class="wizard-card" data-step="9">
+                <h2 class="wizard-title" style="color:var(--primary-color);">9. Choose Theme</h2>
+                
+                <div class="mb-3">
+                    <label class="form-label text-muted">Select Preferred Theme</label>
+                    <select class="form-select" id="theme-select" onchange="handleThemeChange(this.value)">
+                        <option value="light">🌞 Light</option>
+                        <option value="dark">🌑 Dark</option>
+                        <option value="metallic">⚙️ Metallic</option>
+                        <option value="glass">🔍 Glass</option>
+                        <option value="frozen">❄️ Frozen</option>
+                        <option value="wooden">🪵 Wooden</option>
+                        <option value="neon">⚡ Neon</option>
+                        <option value="custom">🎨 Custom</option>
+                    </select>
+                </div>
+
+                <div id="custom-theme-panel">
+                    <h6>Custom Options</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Background</label>
+                            <input type="color" id="custom-bg" value="#ffffff" class="form-control form-control-color w-100">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Text Color</label>
+                            <input type="color" id="custom-text" value="#333333" class="form-control form-control-color w-100">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Font Family</label>
+                        <select id="custom-font" class="form-select">
+                            <option value="Segoe UI">Segoe UI (Default)</option>
+                            <option value="Roboto">Roboto</option>
+                            <option value="Arial">Arial</option>
+                            <option value="Verdana">Verdana</option>
+                            <option value="Georgia">Georgia</option>
+                            <option value="Times New Roman">Times New Roman</option>
+                            <option value="Courier New">Courier New</option>
+                            <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
+                            <option value="'Comic Sans MS', cursive">Comic Sans MS</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex justify-content-between">
+                    <button type="button" class="btn btn-secondary" onclick="prevStep()"><i class="bi bi-chevron-left"></i> Back</button>
+                    <button type="button" class="btn btn-next" onclick="nextStep()">Next</button>
+                </div>
+            </div>
+
+            <!-- Card 10: Account -->
+            <div class="wizard-card" data-step="10">
+                <h2 class="wizard-title" style="color:var(--primary-color);">10. Finish</h2>
+                <div class="text-center mb-4">
+                    <h3>Welcome, <span id="display-name">User</span>!</h3>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted">Username</label>
+                    <input type="text" name="username" class="form-control" placeholder="Choose a username" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted">Password</label>
+                    <input type="password" name="password" class="form-control" placeholder="Create password" required>
+                </div>
+                <div class="d-grid mt-4">
+                    <button type="button" class="btn btn-warning btn-lg" onclick="submitRegistration()">Complete <i class="bi bi-check-lg"></i></button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentStep = 1;
+        let optionsData = {};
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetch('/get_options').then(res => res.json()).then(data => {
+                optionsData = data;
+                populateBasicDropdowns();
+                setupALevel();
+                addORow(); addORow(); 
+            });
+            document.getElementById('start-btn').addEventListener('click', startRegistration);
+        });
+
+        function startRegistration() {
+            document.getElementById('start-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('start-screen').style.display = 'none';
+                document.getElementById('vortex-overlay').classList.add('active');
+                setTimeout(() => {
+                    document.querySelector('.welcome-text').innerText = "Welcome to CareerNet";
+                    document.querySelector('.welcome-text').style.opacity = '1';
+                }, 500);
+                setTimeout(() => {
+                    document.getElementById('vortex-overlay').classList.remove('active');
+                    document.getElementById('wizard-area').classList.add('active');
+                }, 2500);
+            }, 500);
+        }
+
+        function nextStep() {
+            const card = document.querySelector(`.wizard-card[data-step="${currentStep}"]`);
+            const inputs = card.querySelectorAll('input[required], select[required]');
+            let valid = true;
+            inputs.forEach(input => {
+                if (!input.value) { valid = false; input.classList.add('is-invalid'); }
+                else { input.classList.remove('is-invalid'); }
+            });
+            if (!valid) return;
+
+            document.querySelector(`.wizard-card[data-step="${currentStep}"]`).classList.remove('active');
+            currentStep++;
+            document.querySelector(`.wizard-card[data-step="${currentStep}"]`).classList.add('active');
+            updateProgress();
+            
+            if(currentStep === 10) {
+                document.getElementById('display-name').innerText = 
+                    document.querySelector('input[name="last_name"]').value + ' ' + 
+                    document.querySelector('input[name="first_name"]').value;
+            }
+        }
+
+        function prevStep() {
+            document.querySelector(`.wizard-card[data-step="${currentStep}"]`).classList.remove('active');
+            currentStep--;
+            document.querySelector(`.wizard-card[data-step="${currentStep}"]`).classList.add('active');
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const percent = (currentStep / 10) * 100;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+        }
+
+        function populateBasicDropdowns() {
+            const classSel = document.getElementById('sel-class');
+            optionsData.classes.forEach(c => classSel.innerHTML += `<option value="${c}">${c}</option>`);
+            
+            const streamSel = document.getElementById('sel-stream');
+            optionsData.streams.forEach(s => streamSel.innerHTML += `<option value="${s}">${s}</option>`);
+
+            const cContainer = document.getElementById('course-choices-container');
+            for(let i=1; i<=10; i++) {
+                cContainer.innerHTML += `<div class="mb-2 input-group"><span class="input-group-text">${i}.</span><select name="courses" class="form-select"><option value="" selected disabled>Select Course</option>${optionsData.courses.map(c => `<option>${c}</option>`).join('')}</select></div>`;
+            }
+
+            const camContainer = document.getElementById('campus-choices-container');
+            for(let i=1; i<=4; i++) {
+                camContainer.innerHTML += `<div class="mb-2 input-group"><span class="input-group-text">Choice ${i}</span><select name="campuses" class="form-select"><option value="" selected disabled>Select Campus</option>${optionsData.campuses.map(c => `<option>${c}</option>`).join('')}</select></div>`;
+            }
+        }
+
+        function setupALevel() {
+            // 1. General Paper grades are handled in HTML (O, F only).
+
+            // 2. Principal Subjects Setup
+            const principalContainer = document.getElementById('principal-container');
+            const principalOptions = '<option value="" selected disabled>Select Subject</option>' + 
+                optionsData.a_subjects.filter(s => s !== 'General Paper').map(s => `<option>${s}</option>`).join('');
+            
+            for(let i=0; i<3; i++) {
+                const div = document.createElement('div');
+                div.className = 'row g-2 mb-2 subject-row';
+                div.innerHTML = `
+                    <div class="col-8">
+                        <select name="a_principal" class="form-select principal-select" onchange="filterSubjects()">${principalOptions}</select>
+                    </div>
+                    <div class="col-4">
+                        <select name="a_grade" class="form-select"><option value="" selected disabled>Grade</option>${optionsData.a_grades.map(g => `<option>${g}</option>`).join('')}</select>
+                    </div>
+                `;
+                principalContainer.appendChild(div);
+            }
+
+            // 3. Subsidiary Setup (Grades restricted to O, F)
+            const subContainer = document.getElementById('subsidiary-container');
+            subContainer.innerHTML = `
+                <div class="row g-2 mb-2 subject-row">
+                    <div class="col-8">
+                        <select name="a_subsidiary" class="form-select subsidiary-select">
+                            <option value="" selected disabled>Select Subsidiary</option>
+                            ${optionsData.a_subsidiaries.map(s => `<option>${s}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <select name="a_sub_grade" class="form-select">
+                            <option value="" selected disabled>Grade</option>
+                            <option value="O">O</option>
+                            <option value="F">F</option>
+                        </select>
+                    </div>
+                </div>
+            `;
+        }
+
+        function filterSubjects() {
+            const principalSelects = document.querySelectorAll('.principal-select');
+            const selectedValues = Array.from(principalSelects).map(s => s.value).filter(v => v);
+
+            principalSelects.forEach(select => {
+                const currentValue = select.value;
+                const options = optionsData.a_subjects.filter(s => s !== 'General Paper');
+                
+                select.innerHTML = '<option value="" selected disabled>Select Subject</option>';
+                options.forEach(opt => {
+                    if (selectedValues.includes(opt) && opt !== currentValue) {
+                        // Skip
+                    } else {
+                        select.innerHTML += `<option>${opt}</option>`;
+                    }
+                });
+                select.value = currentValue;
+            });
+        }
+
+        function addORow() {
+            const container = document.getElementById('o-level-container');
+            const div = document.createElement('div');
+            div.className = 'row g-2 mb-2 o-row';
+            
+            div.innerHTML = `
+                <div class="col-6">
+                    <select name="o_subjects" class="form-select form-select-sm o-sub-select" onchange="filterOSubjects()">
+                        <option value="" selected disabled>Subject</option>
+                        ${optionsData.o_subjects.map(s => `<option>${s}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="col-4">
+                    <select name="o_grades" class="form-select form-select-sm">
+                        <option value="" selected disabled>Grade</option>
+                        ${optionsData.o_grades.map(g => `<option>${g}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="col-2">
+                    <button type="button" class="btn btn-sm btn-danger w-100" onclick="this.closest('.o-row').remove(); filterOSubjects();">X</button>
+                </div>
+            `;
+            container.appendChild(div);
+            filterOSubjects();
+        }
+
+        function filterOSubjects() {
+            const oSelects = document.querySelectorAll('.o-sub-select');
+            const selectedValues = Array.from(oSelects).map(s => s.value).filter(v => v);
+
+            oSelects.forEach(select => {
+                const currentValue = select.value;
+                select.innerHTML = '<option value="" selected disabled>Subject</option>';
+                
+                optionsData.o_subjects.forEach(opt => {
+                    if (selectedValues.includes(opt) && opt !== currentValue) {
+                        // Skip
+                    } else {
+                        select.innerHTML += `<option>${opt}</option>`;
+                    }
+                });
+                select.value = currentValue;
+            });
+        }
+
+        // --- THEME LOGIC ---
+        let selectedTheme = 'light';
+
+        function handleThemeChange(themeName) {
+            selectedTheme = themeName;
+            document.getElementById('custom-theme-panel').style.display = themeName === 'custom' ? 'block' : 'none';
+            document.body.className = ''; 
+            if(themeName !== 'light') {
+                document.body.classList.add(`theme-${themeName}-active`);
+            }
+        }
+
+        // --- SUBMISSION ---
+        function submitRegistration() {
+            const formData = new FormData(document.getElementById('registration-form'));
+            const data = {};
+
+            data.first_name = formData.get('first_name');
+            data.last_name = formData.get('last_name');
+            data.username = formData.get('username');
+            data.password = formData.get('password');
+            data.class = formData.get('class');
+            data.stream = formData.get('stream');
+            data.gender = formData.get('gender');
+            data.email = formData.get('email');
+            data.phone = formData.get('phone');
+
+            // A-Level
+            data.a_subjects = {};
+            // Capture General Paper Grade
+            data.a_subjects['General Paper'] = formData.get('gp_grade');
+            
+            // Capture Principal Subjects
+            formData.getAll('a_principal').forEach((p, i) => { if(p) data.a_subjects[p] = formData.getAll('a_grade')[i]; });
+            
+            // Capture Subsidiary
+            if(formData.get('a_subsidiary')) data.a_subjects[formData.get('a_subsidiary')] = formData.get('a_sub_grade');
+
+            // O-Level
+            data.o_subjects = {};
+            formData.getAll('o_subjects').forEach((s, i) => { if(s) data.o_subjects[s] = formData.getAll('o_grades')[i]; });
+
+            // Theme
+            data.theme = { type: selectedTheme };
+            if (selectedTheme === 'custom') {
+                data.theme.bg = document.getElementById('custom-bg').value;
+                data.theme.text = document.getElementById('custom-text').value;
+                data.theme.font = document.getElementById('custom-font').value;
+            }
+
+            // Courses & Campuses
+            data.courses = formData.getAll('courses');
+            data.campuses = formData.getAll('campuses');
+
+            fetch('/register', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            })
+            .then(res => res.json())
+            .then(response => {
+                if(response.status === 'success') {
+                    alert('Success! Please Login.');
+                    window.location.href = '/login';
+                } else {
+                    alert(response.message);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

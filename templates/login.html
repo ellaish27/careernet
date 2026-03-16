@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="login-card">
+    <!-- Logo & Header Section -->
+    <div class="text-center mb-4">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" width="90px" class="mb-3">
+        <h3 class="text-gold fw-bold mb-1">{{ site_content.get('site_title', 'HCLV CareerNet') }}</h3>
+        <p class="text-muted small opacity-75 mb-0">Sign in to continue</p>
+    </div>
+
+    <!-- Role Selection Segment Control -->
+    <div class="segment-control mb-4" id="role-selector">
+        <button type="button" id="btn-student" class="segment-btn active" onclick="setRole('student')">
+            <i class="bi bi-mortarboard-fill me-2"></i>Student
+        </button>
+        <button type="button" id="btn-admin" class="segment-btn" onclick="setRole('admin')">
+            <i class="bi bi-shield-lock me-2"></i>Admin
+        </button>
+    </div>
+
+    <!-- Login Form -->
+    <form method="POST">
+        <div class="form-floating mb-3">
+            <input type="text" name="username" class="form-control form-control-lg" id="floatingUser" placeholder="Username" required>
+            <label for="floatingUser"><i class="bi bi-person me-2"></i>Username</label>
+        </div>
+        
+        <div class="form-floating mb-4">
+            <input type="password" name="password" class="form-control form-control-lg" id="floatingPass" placeholder="Password" required>
+            <label for="floatingPass"><i class="bi bi-lock me-2"></i>Password</label>
+        </div>
+
+        <div class="d-grid">
+            <button type="submit" class="btn btn-login">
+                Sign In <i class="bi bi-arrow-right-circle-fill ms-2"></i>
+            </button>
+        </div>
+    </form>
+
+    <!-- Footer Actions -->
+    <div class="text-center mt-4 pt-3 border-top">
+        <div id="register-section">
+            <span class="text-muted small">New student?</span>
+            <a href="{{ url_for('register') }}" class="d-block mt-2 text-decoration-none fw-bold text-gold">
+                Create an Account <i class="bi bi-chevron-double-right"></i>
+            </a>
+        </div>
+        <div class="mt-3">
+            <small class="text-muted opacity-50 d-flex align-items-center justify-content-center">
+                <i class="bi bi-shield-lock-fill me-2"></i> Secured by HCLV CareerNet
+            </small>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* --- CARD STYLING --- */
+    .login-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        padding: 2.5rem;
+        border-radius: 1.5rem;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        position: relative;
+        overflow: hidden;
+        z-index: 10; /* Ensure card is above illustrations */
+    }
+    
+    .login-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 5px;
+        background: linear-gradient(90deg, var(--sidebar-bg), var(--accent-color));
+    }
+
+    /* --- SEGMENT CONTROL --- */
+    .segment-control {
+        background-color: #f1f3f5;
+        border-radius: 10px;
+        padding: 4px;
+        display: flex;
+        position: relative;
+    }
+
+    .segment-btn {
+        flex: 1;
+        border: none;
+        background: transparent;
+        padding: 10px;
+        border-radius: 8px;
+        font-weight: 600;
+        color: #666;
+        transition: all 0.3s ease;
+        position: relative;
+        z-index: 1;
+    }
+
+    .segment-btn.active {
+        background-color: #fff;
+        color: var(--sidebar-bg);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .segment-btn:hover:not(.active) {
+        color: #000;
+    }
+
+    /* --- INPUTS --- */
+    .form-floating > label {
+        color: #888;
+        padding-left: 1rem;
+    }
+    
+    .form-control {
+        border-radius: 10px;
+        border: 1px solid #e0e0e0;
+        padding-left: 1rem;
+    }
+
+    .form-control:focus {
+        border-color: var(--accent-color);
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+    }
+
+    /* --- BUTTON --- */
+    .btn-login {
+        background-color: var(--sidebar-bg);
+        border: none;
+        color: #fff;
+        padding: 12px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        border-radius: 10px;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-login:hover {
+        background-color: #001a36;
+        color: #fff;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(0, 33, 71, 0.3);
+    }
+    
+    .btn-login:active {
+        transform: translateY(0);
+    }
+    
+    /* --- RESPONSIVE --- */
+    @media (max-width: 768px) {
+        .login-card {
+            padding: 2rem 1.5rem;
+            margin: 1rem;
+        }
+    }
+
+    /* --- ILLUSTRATION ANIMATIONS --- */
+    .edu-illustration {
+        position: absolute;
+        color: rgba(255, 255, 255, 0.15);
+        z-index: 1;
+        animation: floatUp linear infinite;
+        pointer-events: none;
+    }
+
+    @keyframes floatUp {
+        0% {
+            transform: translateY(100vh) rotate(0deg);
+            opacity: 0;
+        }
+        10% {
+            opacity: 0.2;
+        }
+        90% {
+            opacity: 0.2;
+        }
+        100% {
+            transform: translateY(-100px) rotate(360deg);
+            opacity: 0;
+        }
+    }
+</style>
+
+<script>
+    function setRole(role) {
+        const studentBtn = document.getElementById('btn-student');
+        const adminBtn = document.getElementById('btn-admin');
+        const registerSection = document.getElementById('register-section');
+
+        if (role === 'student') {
+            studentBtn.classList.add('active');
+            adminBtn.classList.remove('active');
+            registerSection.style.display = 'block';
+        } else {
+            adminBtn.classList.add('active');
+            studentBtn.classList.remove('active');
+            registerSection.style.display = 'none';
+        }
+    }
+    
+    // Initialize Role
+    document.addEventListener('DOMContentLoaded', () => {
+        setRole('student');
+        initEducationBackground();
+    });
+
+    // --- NEW: EDUCATION ILLUSTRATION LOGIC ---
+    function initEducationBackground() {
+        // Hide the default particle canvas from base.html if it exists
+        const canvas = document.getElementById('particle-canvas');
+        if(canvas) canvas.style.display = 'none';
+
+        const container = document.querySelector('.login-body');
+        if (!container) return;
+
+        // Define education-related icons
+        const icons = [
+            'bi-book', 'bi-mortarboard-fill', 'bi-pencil', 'bi-calculator-fill', 
+            'bi-lightbulb', 'bi-globe2', 'bi-graph-up', 'bi-award', 
+            'bi-journal-bookmark-fill', 'bi-rulers', 'bi-backpack'
+        ];
+
+        // Create floating elements
+        for(let i = 0; i < 30; i++) {
+            const el = document.createElement('i');
+            const randomIcon = icons[Math.floor(Math.random() * icons.length)];
+            
+            el.className = `bi ${randomIcon} edu-illustration`;
+            
+            // Random properties
+            const size = Math.random() * 40 + 20; // Size between 20px and 60px
+            const left = Math.random() * 100; // Position across width
+            const duration = Math.random() * 20 + 15; // Speed
+            const delay = Math.random() * 20;
+            
+            el.style.fontSize = `${size}px`;
+            el.style.left = `${left}%`;
+            el.style.animationDuration = `${duration}s`;
+            el.style.animationDelay = `-${delay}s`; // Negative delay to start at random times
+            
+            // Special color for gold-ish items
+            if (Math.random() > 0.8) {
+                el.style.color = 'rgba(212, 175, 55, 0.3)'; // Accent gold color
+            }
+
+            container.appendChild(el);
+        }
+    }
+</script>
+
+{% endblock %}

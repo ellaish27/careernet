@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block page_title %}SU Control Panel{% endblock %}
+{% block app_content %}
+
+<div class="row">
+    <!-- Sidebar Navigation -->
+    <div class="col-md-3 mb-4">
+        <div class="list-group shadow-sm sticky-top" style="top: 20px; z-index: 10;">
+            <a href="#settings-panel" class="list-group-item list-group-item-action active" data-bs-toggle="list">
+                <i class="bi bi-gear-fill me-2"></i>Site Settings
+            </a>
+            <a href="#pages-panel" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                <i class="bi bi-files me-2"></i>Manage Pages
+            </a>
+            <a href="#users-panel" class="list-group-item list-group-item-action" data-bs-toggle="list">
+                <i class="bi bi-people-fill me-2"></i>User Management
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="col-md-9">
+        <div class="tab-content">
+            
+            <!-- PANEL 1: SITE SETTINGS -->
+            <div class="tab-pane fade show active" id="settings-panel">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-dark text-white">
+                        <h4 class="mb-0"><i class="bi bi-palette2 me-2"></i>Global Theme & Content</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <!-- Content Form -->
+                            <div class="col-md-6 border-end">
+                                <h6 class="text-muted text-uppercase mb-3">Text Content</h6>
+                                <form id="contentForm">
+                                    <div class="mb-3">
+                                        <label class="form-label small">Site Title</label>
+                                        <input type="text" name="site_title" class="form-control" value="{{ site_content.get('site_title', '') }}">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small">Welcome Text</label>
+                                        <input type="text" name="welcome_text" class="form-control" value="{{ site_content.get('welcome_text', '') }}">
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-sm w-100">Save Content</button>
+                                </form>
+                            </div>
+
+                            <!-- Theme Form -->
+                            <div class="col-md-6">
+                                <h6 class="text-muted text-uppercase mb-3">Visual Style</h6>
+                                <form id="themeForm">
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-6">
+                                            <label class="form-label small">Primary</label>
+                                            <input type="color" name="primary-color" class="form-control form-control-color w-100" value="{{ site_theme.get('primary-color', '#002147') }}">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small">Accent</label>
+                                            <input type="color" name="accent-color" class="form-control form-control-color w-100" value="{{ site_theme.get('accent-color', '#D4AF37') }}">
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small">Font</label>
+                                        <select name="font-family" class="form-select form-select-sm">
+                                            <option {% if site_theme.get('font-family') == 'Segoe UI' %}selected{% endif %}>Segoe UI</option>
+                                            <option {% if site_theme.get('font-family') == 'Roboto' %}selected{% endif %}>Roboto</option>
+                                            <option {% if site_theme.get('font-family') == 'Arial' %}selected{% endif %}>Arial</option>
+                                            <option {% if site_theme.get('font-family') == 'Verdana' %}selected{% endif %}>Verdana</option>
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="btn btn-secondary btn-sm w-100">Apply Theme</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL 2: PAGE MANAGER (HTMX) -->
+            <div class="tab-pane fade" id="pages-panel">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between">
+                        <h4 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>Template Editor</h4>
+                        <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#createPageModal">
+                            <i class="bi bi-plus"></i> New Page
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <!-- File List -->
+                            <div class="col-md-4 border-end" hx-get="{{ url_for('su_list_pages') }}" hx-trigger="load, refreshList from:body">
+                                <h6 class="text-muted small mb-3">Select file to edit:</h6>
+                                <div class="spinner-border text-primary" role="status" id="loader"><span class="visually-hidden">Loading...</span></div>
+                            </div>
+                            <!-- Editor Area -->
+                            <div class="col-md-8" id="editor-container">
+                                <div class="text-center text-muted pt-5">
+                                    <i class="bi bi-arrow-left-circle fs-1 mb-3 d-block"></i>
+                                    <p>Select a file from the left panel to edit its code.</p>
+                                    <small class="text-danger">Warning: Editing code directly affects the live site.</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL 3: USER MANAGEMENT -->
+            <div class="tab-pane fade" id="users-panel">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-dark text-white">
+                        <h4 class="mb-0"><i class="bi bi-person-plus-fill me-2"></i>Create User</h4>
+                    </div>
+                    <div class="card-body">
+                        <form action="{{ url_for('su_create_user') }}" method="POST">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <input type="text" name="username" class="form-control" placeholder="Username" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="password" name="password" class="form-control" placeholder="Password" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <select name="role" class="form-select">
+                                        <option value="Administrator">Admin</option>
+                                        <option value="SuperUser">SuperUser</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="submit" class="btn btn-danger w-100">Create</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Create Page Modal -->
+<div class="modal fade" id="createPageModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('su_create_page') }}" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title">Create New Page</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label">Filename (e.g., about.html)</label>
+                    <input type="text" name="filename" class="form-control" required placeholder="custom_page">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Template</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<!-- Include HTMX -->
+<script src="https://unpkg.com/htmx.org@1.9.10"></script>
+
+<script>
+    // Theme & Content Saving Logic
+    document.getElementById('contentForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(this).entries());
+        fetch('/su/save_content', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        }).then(res => res.json()).then(r => {
+            if(r.status === 'success') alert('Content saved!');
+        });
+    });
+
+    document.getElementById('themeForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(this).entries());
+        fetch('/su/save_theme', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        }).then(res => res.json()).then(r => {
+            if(r.status === 'success') {
+                alert('Theme saved!');
+                location.reload();
+            }
+        });
+    });
+
+    // Hide loader once HTMX request completes
+    document.body.addEventListener('htmx:load', function() {
+        const loader = document.getElementById('loader');
+        if(loader) loader.style.display = 'none';
+    });
+</script>
+{% endblock %}

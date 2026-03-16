@@ -1,0 +1,12 @@
+<div class="list-group">
+    {% for page in pages %}
+    <a href="{{ url_for('su_get_page', filename=page) }}" 
+       class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+       hx-get="{{ url_for('su_get_page', filename=page) }}"
+       hx-target="#editor-container"
+       hx-swap="innerHTML">
+        <span><i class="bi bi-file-earmark-code me-2"></i>{{ page }}</span>
+        <span class="badge bg-light text-dark">Template</span>
+    </a>
+    {% endfor %}
+</div>
